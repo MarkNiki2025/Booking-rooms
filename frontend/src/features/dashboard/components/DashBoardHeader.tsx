@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import type { AuthUser } from "@/features/auth/types/auth";
+import type { AuthUser } from "@/features/auth/types";
 
 interface DashboardHeaderProps {
   user: AuthUser | null;
-  onOpen: () => void;
+  onCreateRoom: () => void;
   onNewBooking: () => void;
   /** Бронювати можна лише в кімнатах, де ви owner або admin. */
   canCreateBooking: boolean;
@@ -11,7 +11,7 @@ interface DashboardHeaderProps {
 
 function DashboardHeader({
   user,
-  onOpen,
+  onCreateRoom,
   onNewBooking,
   canCreateBooking,
 }: DashboardHeaderProps) {
@@ -28,7 +28,7 @@ function DashboardHeader({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Button onClick = {onOpen}>Create Room</Button>
+        <Button onClick={onCreateRoom}>Create Room</Button>
         <Button
           variant="outline"
           onClick={onNewBooking}

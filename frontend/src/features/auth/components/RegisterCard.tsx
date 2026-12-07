@@ -1,7 +1,7 @@
 
 import { useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { registerUser } from "../services/authService";
+import { registerUser } from "../api";
 
 import { Button } from "@/components/ui/button";
 import {

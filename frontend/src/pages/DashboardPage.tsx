@@ -1,79 +1,59 @@
-import { useAuth } from "@/context/AuthContext";
-import { useAppData } from "@/context/AppDataContext";
+import { useState } from "react";
 
+import { useAppData } from "@/context/AppDataContext";
+import { useAuth } from "@/context/AuthContext";
+import { createBooking } from "@/features/bookings/api";
+import CreateBookingDialog from "@/features/bookings/components/CreateBookingDialog";
+import type { BookingInput } from "@/features/bookings/types";
 import DashboardHeader from "@/features/dashboard/components/DashBoardHeader";
 import DashboardStats from "@/features/dashboard/components/DashBoardStats";
 import MeetingRoomsSection from "@/features/dashboard/components/MeetingRoomSection";
 import UpcomingBookingsSection from "@/features/dashboard/components/UpComingBookingSection";
-import { useState } from "react";
-import CreateRoomModal from "@/features/dashboard/components/CreateRoomModal";
-import { createRoom } from "@/features/dashboard/services/createRoom";
-import CreateBookingDialog from "@/features/bookings/components/CreateBookingDialog";
-import { createBooking, type BookingInput } from "@/service/bookingService";
+import { createRoom } from "@/features/rooms/api";
+import CreateRoomModal from "@/features/rooms/components/CreateRoomModal";
+import { canManageRoom } from "@/features/rooms/permissions";
+import type { NewRoom } from "@/features/rooms/types";
 
 function DashboardPage() {
-  const { user, loading: authLoading } = useAuth();
-  const { rooms, bookings, loading: dataLoading,users, refreshData } = useAppData();
-  const [dashboardTime] = useState(() => Date.now());
-  const [isOpen, setOpen] = useState(false);
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const handleOpen = () => {
-    setOpen(true);
-  }
+  const { user } = useAuth();
+  const { rooms, bookings, users, loading, refreshData } = useAppData();
+  // Фіксуємо «зараз» один раз, щоб рендер був чистим (без Date.now() всередині).
+  const [now] = useState(() => Date.now());
+  const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
 
-  const handleClose = () => {
-    setOpen(false);
-  }
-
-  const handleCreateRoom = async (data: {
-    name: string;
-    description: string;
-    members: string[];
-    }) => {
-    if (!user) throw new Error("You must be signed in to create a room.");
+  async function handleCreateRoom(data: NewRoom) {
     await createRoom(data);
     await refreshData();
-    handleClose();
-  };
-
-  const handleCreateBooking = async (input: BookingInput) => {
-    if (!user) throw new Error("You must be signed in to create a booking.");
-    await createBooking(input);
-    await refreshData();
-    setBookingOpen(false);
-  };
-
-  // Створювати бронювання можна лише в кімнатах, де користувач owner або admin.
-  const manageableRooms = rooms.filter(
-    (room) => room.memberRole === "owner" || room.memberRole === "admin"
-  );
-
-  if (authLoading || dataLoading) {
-    return <p>Loading...</p>;
+    setRoomModalOpen(false);
   }
 
-  const myBookings = bookings.filter(
-    (booking) => booking.userId === user?.uid
-  );
+  async function handleCreateBooking(input: BookingInput) {
+    await createBooking(input);
+    await refreshData();
+    setBookingDialogOpen(false);
+  }
 
+  if (loading) {
+    return <p className="p-6 text-muted-foreground">Loading...</p>;
+  }
+
+  const manageableRooms = rooms.filter(canManageRoom);
+  const myBookings = bookings.filter((booking) => booking.userId === user?.id);
   const upcomingBookings = myBookings
     .filter(
       (booking) =>
-        booking.startAt.getTime() > dashboardTime &&
-        booking.status !== "cancelled"
+        booking.status !== "cancelled" && booking.startAt.getTime() > now
     )
-    .sort(
-      (a, b) =>
-        a.startAt.getTime() - b.startAt.getTime()
-    );
+    .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
 
   return (
     <main className="min-h-screen bg-muted/30 p-6 md:p-10">
       <div className="mx-auto max-w-7xl space-y-8">
         <DashboardHeader
           user={user}
-          onOpen={handleOpen}
-          onNewBooking={() => setBookingOpen(true)}
+          onCreateRoom={() => setRoomModalOpen(true)}
+          onNewBooking={() => setBookingDialogOpen(true)}
           canCreateBooking={manageableRooms.length > 0}
         />
 
@@ -93,19 +73,24 @@ function DashboardPage() {
           />
         </section>
       </div>
-      {isOpen ? <CreateRoomModal  open={isOpen}
-                                  onClose={handleClose}
-                                  onCreate={handleCreateRoom}
-                                  users={users}/>
-      : null}
-      {bookingOpen ? (
+
+      {roomModalOpen && (
+        <CreateRoomModal
+          open
+          users={users}
+          onClose={() => setRoomModalOpen(false)}
+          onCreate={handleCreateRoom}
+        />
+      )}
+
+      {bookingDialogOpen && (
         <CreateBookingDialog
           open
           rooms={manageableRooms}
-          onClose={() => setBookingOpen(false)}
+          onClose={() => setBookingDialogOpen(false)}
           onCreate={handleCreateBooking}
         />
-      ) : null}
+      )}
     </main>
   );
 }

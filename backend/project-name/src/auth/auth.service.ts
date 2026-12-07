@@ -4,8 +4,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { isPrismaError, PrismaErrorCode } from '../common/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
@@ -55,10 +55,7 @@ export class AuthService {
 
       return this.startSession(user);
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
+      if (isPrismaError(error, PrismaErrorCode.UniqueConstraint)) {
         throw new ConflictException('An account with this email already exists.');
       }
 

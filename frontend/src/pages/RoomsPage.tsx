@@ -5,25 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAppData } from "@/context/AppDataContext";
-import { useAuth } from "@/context/AuthContext";
-import CreateRoomModal from "@/features/dashboard/components/CreateRoomModal";
-import { createRoom } from "@/features/dashboard/services/createRoom";
+import { createRoom, deleteRoom, updateRoom } from "@/features/rooms/api";
+import CreateRoomModal from "@/features/rooms/components/CreateRoomModal";
 import EditRoomModal from "@/features/rooms/components/EditRoomModal";
 import RoomCard from "@/features/rooms/components/RoomCard";
-import {
-  deleteRoom,
-  updateRoom,
-} from "@/service/roomsService";
-import type { IRoom } from "@/types/room";
+import { canManageRoom } from "@/features/rooms/permissions";
+import type { NewRoom, Room, RoomChanges } from "@/features/rooms/types";
 
 export default function RoomsPage() {
   const { rooms, loading, users, refreshData } = useAppData();
-  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [editingRoom, setEditingRoom] = useState<
-    (typeof rooms)[number] | null
-  >(null);
+  const [editingRoom, setEditingRoom] = useState<Room | null>(null);
 
   const filteredRooms = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -32,27 +25,18 @@ export default function RoomsPage() {
     );
   }, [rooms, search]);
 
-  async function handleCreate(data: {
-    name: string;
-    description: string;
-    members: string[];
-  }) {
-    if (!user) throw new Error("You must be signed in to create a room.");
+  async function handleCreate(data: NewRoom) {
     await createRoom(data);
     await refreshData();
   }
 
-  async function handleEdit(changes: Pick<IRoom, "name" | "description">) {
-    if (!user || !editingRoom) {
-      throw new Error("You must be signed in to edit a room.");
-    }
-
+  async function handleEdit(changes: RoomChanges) {
+    if (!editingRoom) return;
     await updateRoom(editingRoom.id, changes);
     await refreshData();
   }
 
-  async function handleDelete(roomId: string) {
-    if (!user) throw new Error("You must be signed in to delete a room.");
+  async function handleDelete(roomId: number) {
     await deleteRoom(roomId);
     await refreshData();
   }
@@ -127,22 +111,15 @@ export default function RoomsPage() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filteredRooms.map((room) => {
-                const canManage =
-                  room.createdBy === user?.uid ||
-                  room.memberRole === "owner" ||
-                  room.memberRole === "admin";
-
-                return (
-                  <RoomCard
-                    key={room.id}
-                    room={room}
-                    canManage={canManage}
-                    onEdit={() => setEditingRoom(room)}
-                    onDelete={() => handleDelete(room.id)}
-                  />
-                );
-              })}
+              {filteredRooms.map((room) => (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                  canManage={canManageRoom(room)}
+                  onEdit={() => setEditingRoom(room)}
+                  onDelete={() => handleDelete(room.id)}
+                />
+              ))}
             </div>
           )}
         </section>

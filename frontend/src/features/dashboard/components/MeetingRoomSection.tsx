@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -7,19 +9,23 @@ import {
   CardContent,
 } from "@/components/ui/card";
 
-import type { IRoom } from "@/types/room";
-import type { WithId } from "@/types";
+import type { Room } from "@/features/rooms/types";
+
 interface MeetingRoomsSectionProps {
-  rooms: WithId<IRoom>[];
+  rooms: Room[];
 }
 
 function MeetingRoomsSection({ rooms }: MeetingRoomsSectionProps) {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-4 lg:col-span-2">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Meeting Rooms</h2>
 
-        <Button variant="outline">View All</Button>
+        <Button variant="outline" onClick={() => navigate("/rooms")}>
+          View All
+        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -32,7 +38,7 @@ function MeetingRoomsSection({ rooms }: MeetingRoomsSectionProps) {
 
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Created by: {room.nameOfOwner}
+                Created by: {room.ownerName}
               </p>
             </CardContent>
           </Card>

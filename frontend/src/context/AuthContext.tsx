@@ -6,8 +6,8 @@ import {
   type ReactNode,
 } from "react";
 
-import type { AuthUser } from "@/features/auth/types/auth";
-import { subscribeToAuthChanges } from "@/features/auth/services/authService";
+import type { AuthUser } from "@/features/auth/types";
+import { subscribeToAuthChanges } from "@/features/auth/api";
 
 interface AuthContextType {
   user: AuthUser | null;

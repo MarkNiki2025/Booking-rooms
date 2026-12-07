@@ -11,14 +11,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { AccessibleRoom } from "@/service/roomsService";
-import type { IRoom } from "@/types/room";
+import type { Room, RoomChanges } from "../types";
 
 interface EditRoomModalProps {
   open: boolean;
-  room: AccessibleRoom;
+  room: Room;
   onClose: () => void;
-  onSave: (changes: Pick<IRoom, "name" | "description">) => Promise<void>;
+  onSave: (changes: RoomChanges) => Promise<void>;
 }
 
 export default function EditRoomModal({

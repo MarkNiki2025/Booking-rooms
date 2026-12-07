@@ -1,19 +1,16 @@
-import { Transform } from 'class-transformer';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+import { Trim } from '../../common/decorators/trim.decorator.js';
 
 /** Усі поля необов'язкові: змінюється лише те, що прийшло. */
 export class UpdateRoomDto {
-  @Transform(trim)
+  @Trim()
   @IsOptional()
   @IsString()
   @MinLength(2)
   @MaxLength(80)
   name?: string;
 
-  @Transform(trim)
+  @Trim()
   @IsOptional()
   @IsString()
   @MaxLength(500)

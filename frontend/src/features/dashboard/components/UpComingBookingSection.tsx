@@ -6,13 +6,12 @@ import {
   CardContent,
 } from "@/components/ui/card";
 
-import type { IRoom } from "@/types/room";
-import type { IBooking } from "@/types/booking";
-import type { WithId } from "@/types";
+import type { Booking } from "@/features/bookings/types";
+import type { Room } from "@/features/rooms/types";
 
 interface UpcomingBookingsSectionProps {
-  bookings: WithId<IBooking>[];
-  rooms: WithId<IRoom>[];
+  bookings: Booking[];
+  rooms: Room[];
 }
 
 function UpcomingBookingsSection({

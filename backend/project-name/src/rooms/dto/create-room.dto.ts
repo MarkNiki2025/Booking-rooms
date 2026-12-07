@@ -1,4 +1,3 @@
-import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -10,18 +9,16 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+import { Trim } from '../../common/decorators/trim.decorator.js';
 
 export class CreateRoomDto {
-  @Transform(trim)
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(80)
   name!: string;
 
-  @Transform(trim)
+  @Trim()
   @IsOptional()
   @IsString()
   @MaxLength(500)

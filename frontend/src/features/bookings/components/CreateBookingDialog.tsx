@@ -11,16 +11,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { AccessibleRoom } from "@/service/roomsService";
-import type { BookingInput } from "@/service/bookingService";
+import type { Room } from "@/features/rooms/types";
+import type { BookingInput } from "../types";
 import {
   getDefaultBookingDateTime,
   parseLocalDateTime,
-} from "@/lib/bookingDateTime";
+} from "../dateTime";
 
 interface CreateBookingDialogProps {
   open: boolean;
-  rooms: AccessibleRoom[];
+  rooms: Room[];
   onClose: () => void;
   onCreate: (input: BookingInput) => Promise<void>;
 }
@@ -31,7 +31,7 @@ export default function CreateBookingDialog({
   onClose,
   onCreate,
 }: CreateBookingDialogProps) {
-  const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
+  const [roomId, setRoomId] = useState<number | null>(rooms[0]?.id ?? null);
   const [dateTime, setDateTime] = useState(getDefaultBookingDateTime);
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -42,7 +42,7 @@ export default function CreateBookingDialog({
     const startAt = parseLocalDateTime(dateTime.date, dateTime.startTime);
     const endAt = parseLocalDateTime(dateTime.date, dateTime.endTime);
 
-    if (!roomId) {
+    if (roomId === null) {
       setError("Select a meeting room.");
       return;
     }
@@ -96,8 +96,8 @@ export default function CreateBookingDialog({
             <Label htmlFor="create-booking-room">Meeting room</Label>
             <select
               id="create-booking-room"
-              value={roomId}
-              onChange={(event) => setRoomId(event.target.value)}
+              value={roomId ?? ""}
+              onChange={(event) => setRoomId(Number(event.target.value))}
               required
               disabled={saving}
               className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

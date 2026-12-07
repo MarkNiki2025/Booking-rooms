@@ -10,10 +10,10 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-import { loginUser } from "../services/authService";
+import { loginUser } from "../api";
 function LoginCard() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -75,7 +75,7 @@ function LoginCard() {
           </div>
       </CardContent>
       <CardFooter className="flex-col gap-2">
-        <Button type="submit" onSubmit={handleLogIn} className="w-full bg-blue-600 cursor-pointer">
+        <Button type="submit" className="w-full bg-blue-600 cursor-pointer">
           Login
         </Button>
         <CardAction className="w-full flex justify-center">

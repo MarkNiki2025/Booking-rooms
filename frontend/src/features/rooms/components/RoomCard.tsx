@@ -22,10 +22,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { AccessibleRoom } from "@/service/roomsService";
+import type { Room } from "../types";
 
 interface RoomCardProps {
-  room: AccessibleRoom;
+  room: Room;
   canManage: boolean;
   onEdit: () => void;
   onDelete: () => Promise<void>;

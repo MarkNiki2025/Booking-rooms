@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RoomAccessService } from '../rooms/room-access.service.js';
 import { BookingsService } from './bookings.service.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -47,7 +48,7 @@ describe('BookingsService', () => {
     vi.clearAllMocks();
     $queryRaw.mockResolvedValue([{ id: 5 }]);
     bookings.count.mockResolvedValue(0);
-    service = new BookingsService(prisma);
+    service = new BookingsService(prisma, new RoomAccessService(prisma));
   });
 
   it('lists bookings from rooms the user belongs to, in API format', async () => {

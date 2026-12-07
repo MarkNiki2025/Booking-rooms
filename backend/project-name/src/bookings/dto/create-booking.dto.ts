@@ -1,4 +1,4 @@
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   IsDate,
   IsInt,
@@ -7,16 +7,14 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+import { Trim } from '../../common/decorators/trim.decorator.js';
 
 export class CreateBookingDto {
   @IsInt()
   @Min(1)
   roomId!: number;
 
-  @Transform(trim)
+  @Trim()
   @IsString()
   @MinLength(1, { message: 'Enter a booking description.' })
   @MaxLength(500)

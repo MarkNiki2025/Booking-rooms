@@ -1,20 +1,25 @@
-import { Outlet } from "react-router";
+import { Outlet } from "react-router-dom";
 
+import { useAppData } from "@/context/AppDataContext";
 import Header from "./Header";
-import Sidebar from "./Sidebar";
 
 function MainLayout() {
+  const { error } = useAppData();
+
   return (
     <>
       <Header />
 
-      <div className="flex">
-        <Sidebar />
+      {error && (
+        <p
+          role="alert"
+          className="mx-auto mt-4 max-w-7xl rounded-md bg-destructive/10 px-4 py-2 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
 
-        <main className="flex-1">
-          <Outlet />
-        </main>
-      </div>
+      <Outlet />
     </>
   );
 }

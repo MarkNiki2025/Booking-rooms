@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import type { WithId } from "@/types";
 import {
   Dialog,
   DialogContent,
@@ -13,17 +12,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { IUser } from "@/types";
+import type { UserSummary } from "@/features/users/types";
+import type { NewRoom } from "../types";
 
 interface CreateRoomDialogProps {
   onClose: () => void;
   open: boolean;
-  users: WithId <IUser>[]
-  onCreate: (data: {
-    name: string;
-    description: string;
-    members: string[];
-  }) => Promise<void>;
+  users: UserSummary[];
+  onCreate: (data: NewRoom) => Promise<void>;
 }
 
 function CreateRoomModal({
@@ -34,15 +30,15 @@ function CreateRoomModal({
 }: CreateRoomDialogProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [members, setMembers] = useState<string[]>([]);
+  const [members, setMembers] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  function handleMemberChange(uid: string) {
+  function handleMemberChange(userId: number) {
     setMembers((prev) =>
-      prev.includes(uid)
-        ? prev.filter((id) => id !== uid)
-        : [...prev, uid]
+      prev.includes(userId)
+        ? prev.filter((id) => id !== userId)
+        : [...prev, userId]
     );
   }
 
@@ -56,7 +52,7 @@ function CreateRoomModal({
       await onCreate({
         name: name.trim(),
         description: description.trim(),
-        members,
+        memberIds: members,
       });
 
       setName("");

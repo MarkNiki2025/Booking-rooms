@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RoomAccessService } from './room-access.service.js';
 import { RoomsService } from './rooms.service.js';
 
 const prismaError = (code: string) =>
@@ -34,7 +35,7 @@ describe('RoomsService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new RoomsService(prisma);
+    service = new RoomsService(prisma, new RoomAccessService(prisma));
   });
 
   it('lists only rooms the user belongs to, with their role and the owner name', async () => {

@@ -1,14 +1,18 @@
 
 import { CalendarDays, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { logoutUser } from "@/features/auth/services/authService";
+import { logoutUser } from "@/features/auth/api";
 import { useAuth } from "@/context/AuthContext";
-import { useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
+
+const NAV_ITEMS = [
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/rooms", label: "Meeting Rooms" },
+  { to: "/bookings", label: "Bookings" },
+];
 
 function Header() {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-  if (loading) return <p>Loading...</p>;
+  const { user } = useAuth();
 
   return (
     <header className="w-full border-b bg-white">
@@ -24,38 +28,19 @@ function Header() {
         </div>
 
         <nav className="hidden items-center gap-6 md:flex">
-          <a
-            href="/dashboard"
-            className={
-              location.pathname === "/dashboard"
-                ? "font-bold text-primary"
-                : "text-sm text-muted-foreground hover:text-foreground"
-            }
-          >
-            Dashboard
-          </a>
-
-          <a
-            href="/rooms"
-            className={
-              location.pathname === "/rooms"
-                ? "font-bold text-primary"
-                : "text-sm text-muted-foreground hover:text-foreground"
-            }
-          >
-            Meeting Rooms
-          </a>
-
-          <a
-            href="/bookings"
-            className={
-              location.pathname === "/bookings"
-                ? "font-bold text-primary"
-                : "text-sm text-muted-foreground hover:text-foreground"
-            }
-          >
-            Bookings
-          </a>
+          {NAV_ITEMS.map(({ to, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                isActive
+                  ? "font-bold text-primary"
+                  : "text-sm text-muted-foreground hover:text-foreground"
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
         </nav>
 
         {/* Profile */}

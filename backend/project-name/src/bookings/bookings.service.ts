@@ -1,12 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BookingStatus, Prisma, RoomMemberRole } from '@prisma/client';
+import { BookingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RoomAccessService } from '../rooms/room-access.service.js';
 import type { BookingResponse } from './bookings.types.js';
 import type { CreateBookingDto } from './dto/create-booking.dto.js';
 import type { UpdateBookingDto } from './dto/update-booking.dto.js';
@@ -29,6 +29,10 @@ type SelectedBooking = Prisma.BookingsGetPayload<{
 
 /** Клієнт Prisma всередині транзакції. */
 type Tx = Prisma.TransactionClient;
+
+const BOOKING_NOT_FOUND = 'Booking not found.';
+const MANAGE_BOOKINGS_FORBIDDEN =
+  'Only room owners and admins can manage bookings.';
 
 function toResponse(booking: SelectedBooking): BookingResponse {
   return {
@@ -57,7 +61,10 @@ function assertValidTimes(startAt: Date, endAt: Date): void {
 
 @Injectable()
 export class BookingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: RoomAccessService,
+  ) {}
 
   /** Усі бронювання кімнат, учасником яких є користувач (від найближчих). */
   async findAllForUser(userId: number): Promise<BookingResponse[]> {
@@ -78,7 +85,12 @@ export class BookingsService {
     assertValidTimes(input.startAt, input.endAt);
 
     return this.prisma.$transaction(async (tx) => {
-      await this.assertRoomManager(tx, input.roomId, userId, 'Room not found.');
+      await this.access.assertManager(
+        input.roomId,
+        userId,
+        { forbidden: MANAGE_BOOKINGS_FORBIDDEN },
+        tx,
+      );
       await this.lockRoom(tx, input.roomId);
       await this.assertNoOverlap(tx, input.roomId, input.startAt, input.endAt);
 
@@ -110,11 +122,11 @@ export class BookingsService {
 
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.findBookingOrThrow(tx, bookingId);
-      await this.assertRoomManager(
-        tx,
+      await this.access.assertManager(
         existing.roomId,
         userId,
-        'Booking not found.',
+        { notFound: BOOKING_NOT_FOUND, forbidden: MANAGE_BOOKINGS_FORBIDDEN },
+        tx,
       );
 
       if (existing.status === BookingStatus.CANCELLED) {
@@ -148,11 +160,11 @@ export class BookingsService {
   async cancel(bookingId: number, userId: number): Promise<BookingResponse> {
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.findBookingOrThrow(tx, bookingId);
-      await this.assertRoomManager(
-        tx,
+      await this.access.assertManager(
         existing.roomId,
         userId,
-        'Booking not found.',
+        { notFound: BOOKING_NOT_FOUND, forbidden: MANAGE_BOOKINGS_FORBIDDEN },
+        tx,
       );
 
       const booking = await tx.bookings.update({
@@ -170,13 +182,12 @@ export class BookingsService {
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.findBookingOrThrow(tx, bookingId);
 
-      const membership = await tx.roomMembers.findUnique({
-        where: { roomId_userId: { roomId: existing.roomId, userId } },
-        select: { role: true },
-      });
-      if (!membership) {
-        throw new NotFoundException('Booking not found.');
-      }
+      await this.access.assertMember(
+        existing.roomId,
+        userId,
+        { notFound: BOOKING_NOT_FOUND },
+        tx,
+      );
       if (existing.status === BookingStatus.CANCELLED) {
         throw new BadRequestException('You cannot join a cancelled booking.');
       }
@@ -202,34 +213,9 @@ export class BookingsService {
       select: { roomId: true, status: true },
     });
     if (!booking) {
-      throw new NotFoundException('Booking not found.');
+      throw new NotFoundException(BOOKING_NOT_FOUND);
     }
     return booking;
-  }
-
-  /**
-   * Не учасник кімнати → 404 (не розкриваємо, що кімната чи бронювання існують).
-   * Звичайний member → 403.
-   */
-  private async assertRoomManager(
-    tx: Tx,
-    roomId: number,
-    userId: number,
-    notFoundMessage: string,
-  ): Promise<void> {
-    const membership = await tx.roomMembers.findUnique({
-      where: { roomId_userId: { roomId, userId } },
-      select: { role: true },
-    });
-
-    if (!membership) {
-      throw new NotFoundException(notFoundMessage);
-    }
-    if (membership.role === RoomMemberRole.MEMBER) {
-      throw new ForbiddenException(
-        'Only room owners and admins can manage bookings.',
-      );
-    }
   }
 
   /**

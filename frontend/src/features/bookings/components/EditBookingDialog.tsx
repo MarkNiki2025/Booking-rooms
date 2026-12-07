@@ -11,22 +11,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { WithId } from "@/types";
-import type { IBooking } from "@/types/booking";
-import type { BookingInput } from "@/service/bookingService";
+import type { Booking, BookingChanges } from "../types";
 import {
   formatLocalDate,
   formatLocalTime,
   parseLocalDateTime,
-} from "@/lib/bookingDateTime";
+} from "../dateTime";
 
 interface EditBookingDialogProps {
-  booking: WithId<IBooking>;
+  booking: Booking;
   roomName: string;
   onClose: () => void;
-  onSave: (
-    input: Pick<BookingInput, "description" | "startAt" | "endAt">
-  ) => Promise<void>;
+  onSave: (changes: BookingChanges) => Promise<void>;
 }
 
 export default function EditBookingDialog({

@@ -25,19 +25,13 @@ import {
   createBooking,
   joinBooking,
   updateBooking,
-  type BookingInput,
-} from "@/service/bookingService";
-import type { AccessibleRoom } from "@/service/roomsService";
-import type { WithId } from "@/types";
-import type { IBooking } from "@/types/booking";
-
-function isRoomManager(room: AccessibleRoom, userId: string): boolean {
-  return (
-    room.createdBy === userId ||
-    room.memberRole === "owner" ||
-    room.memberRole === "admin"
-  );
-}
+} from "@/features/bookings/api";
+import type {
+  Booking,
+  BookingChanges,
+  BookingInput,
+} from "@/features/bookings/types";
+import { canManageRoom } from "@/features/rooms/permissions";
 
 function formatBookingDate(start: Date): string {
   return new Intl.DateTimeFormat(undefined, {
@@ -60,40 +54,33 @@ export default function BookingsPage() {
   const { rooms, bookings, users, loading, refreshData } = useAppData();
   const { user } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
-  const [editingBooking, setEditingBooking] =
-    useState<WithId<IBooking> | null>(null);
-  const [cancellingBooking, setCancellingBooking] =
-    useState<WithId<IBooking> | null>(null);
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
+  const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(
+    null
+  );
   const [actionError, setActionError] = useState("");
   const [savingAction, setSavingAction] = useState(false);
-  const [joiningBookingId, setJoiningBookingId] = useState<string | null>(null);
+  const [joiningBookingId, setJoiningBookingId] = useState<number | null>(null);
 
   const roomsById = useMemo(
     () => new Map(rooms.map((room) => [room.id, room])),
     [rooms]
   );
-  const manageableRooms = user
-    ? rooms.filter((room) => isRoomManager(room, user.uid))
-    : [];
+  const manageableRooms = rooms.filter(canManageRoom);
 
   async function handleCreate(input: BookingInput) {
-    if (!user) throw new Error("You must be signed in to create a booking.");
     await createBooking(input);
     await refreshData();
   }
 
-  async function handleEdit(
-    input: Pick<BookingInput, "description" | "startAt" | "endAt">
-  ) {
-    if (!user || !editingBooking) {
-      throw new Error("You must be signed in to edit this booking.");
-    }
-    await updateBooking(editingBooking.id, input);
+  async function handleEdit(changes: BookingChanges) {
+    if (!editingBooking) return;
+    await updateBooking(editingBooking.id, changes);
     await refreshData();
   }
 
   async function handleCancel() {
-    if (!user || !cancellingBooking) return;
+    if (!cancellingBooking) return;
     setSavingAction(true);
     setActionError("");
     try {
@@ -112,8 +99,7 @@ export default function BookingsPage() {
     }
   }
 
-  async function handleJoin(bookingId: string) {
-    if (!user) return;
+  async function handleJoin(bookingId: number) {
     setJoiningBookingId(bookingId);
     setActionError("");
     try {
@@ -179,21 +165,16 @@ export default function BookingsPage() {
           <section aria-label="Room bookings" className="grid gap-5 md:grid-cols-2">
             {bookings.map((booking) => {
               const room = roomsById.get(booking.roomId);
-              const canManage = Boolean(
-                user && room && isRoomManager(room, user.uid)
-              );
-              const isJoined = Boolean(
-                user &&
-                  (booking.attendeeIds.includes(user.uid) ||
-                    booking.userId === user.uid)
-              );
+              const canManage = room !== undefined && canManageRoom(room);
+              const isJoined =
+                user !== null &&
+                (booking.attendeeIds.includes(user.id) ||
+                  booking.userId === user.id);
               const start = booking.startAt;
               const end = booking.endAt;
               const author =
                 users.find((profile) => profile.id === booking.userId)?.name ||
-                (user?.uid === booking.userId
-                  ? user.name || user.email
-                  : null) ||
+                (user?.id === booking.userId ? user.name : null) ||
                 "Unknown user";
 
               return (
@@ -290,12 +271,14 @@ export default function BookingsPage() {
         )}
       </div>
 
-      <CreateBookingDialog
-        open={createOpen}
-        rooms={manageableRooms}
-        onClose={() => setCreateOpen(false)}
-        onCreate={handleCreate}
-      />
+      {createOpen && (
+        <CreateBookingDialog
+          open
+          rooms={manageableRooms}
+          onClose={() => setCreateOpen(false)}
+          onCreate={handleCreate}
+        />
+      )}
 
       {editingBooking && (
         <EditBookingDialog

@@ -5,15 +5,11 @@ import {
   onSessionExpired,
   setToken,
 } from "@/lib/api";
-import type { AuthResponse, AuthUser } from "../types/auth";
+import type { AuthResponse, AuthUser } from "./types";
 
 type AuthListener = (user: AuthUser | null) => void;
 
 const listeners = new Set<AuthListener>();
-
-function toAuthUser(user: AuthResponse["user"]): AuthUser {
-  return { ...user, uid: String(user.id) };
-}
 
 function notify(user: AuthUser | null): void {
   listeners.forEach((listener) => listener(user));
@@ -26,9 +22,8 @@ onSessionExpired(() => notify(null));
 function startSession(response: AuthResponse): AuthUser {
   // access-токен зберігаємо самі; refresh-токен бекенд поклав у httpOnly cookie
   setToken(response.accessToken);
-  const user = toAuthUser(response.user);
-  notify(user);
-  return user;
+  notify(response.user);
+  return response.user;
 }
 
 export async function registerUser(
@@ -74,8 +69,7 @@ export async function logoutUser(): Promise<void> {
  */
 export async function getCurrentUser(): Promise<AuthUser | null> {
   try {
-    const user = await apiFetch<AuthResponse["user"]>("/auth/me");
-    return toAuthUser(user);
+    return await apiFetch<AuthUser>("/auth/me");
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       return null;

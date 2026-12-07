@@ -4,15 +4,6 @@ export interface BookingDateTimeFields {
   endTime: string;
 }
 
-export function bookingIntervalsOverlap(
-  existingStart: number,
-  existingEnd: number,
-  newStart: number,
-  newEnd: number
-): boolean {
-  return existingStart < newEnd && existingEnd > newStart;
-}
-
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }

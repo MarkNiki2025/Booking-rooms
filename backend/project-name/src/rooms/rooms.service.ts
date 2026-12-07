@@ -1,12 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { BookingStatus, Prisma, RoomMemberRole } from '@prisma/client';
+import { isPrismaError, PrismaErrorCode } from '../common/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RoomAccessService } from './room-access.service.js';
 import type { CreateRoomDto } from './dto/create-room.dto.js';
 import type { UpdateRoomDto } from './dto/update-room.dto.js';
 import type { RoomResponse, RoomRole } from './rooms.types.js';
@@ -22,11 +23,6 @@ const roomSelect = {
 
 type SelectedRoom = Prisma.RoomsGetPayload<{ select: typeof roomSelect }>;
 
-const managerRoles: RoomMemberRole[] = [
-  RoomMemberRole.OWNER,
-  RoomMemberRole.ADMIN,
-];
-
 function toResponse(room: SelectedRoom, role: RoomMemberRole): RoomResponse {
   return {
     id: room.id,
@@ -39,18 +35,15 @@ function toResponse(room: SelectedRoom, role: RoomMemberRole): RoomResponse {
   };
 }
 
-function isPrismaError(error: unknown, code: string): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
-  );
-}
-
 const nameTaken = () =>
   new ConflictException('A room with this name already exists.');
 
 @Injectable()
 export class RoomsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: RoomAccessService,
+  ) {}
 
   /** Кімнати, учасником яких є користувач (нові — першими). */
   async findAllForUser(userId: number): Promise<RoomResponse[]> {
@@ -113,7 +106,9 @@ export class RoomsService {
 
       return toResponse(room, RoomMemberRole.OWNER);
     } catch (error) {
-      if (isPrismaError(error, 'P2002')) throw nameTaken();
+      if (isPrismaError(error, PrismaErrorCode.UniqueConstraint)) {
+        throw nameTaken();
+      }
       throw error;
     }
   }
@@ -123,7 +118,7 @@ export class RoomsService {
     userId: number,
     input: UpdateRoomDto,
   ): Promise<RoomResponse> {
-    const role = await this.assertCanManage(roomId, userId);
+    const role = await this.access.assertManager(roomId, userId);
 
     try {
       const room = await this.prisma.rooms.update({
@@ -139,8 +134,10 @@ export class RoomsService {
 
       return toResponse(room, role);
     } catch (error) {
-      if (isPrismaError(error, 'P2002')) throw nameTaken();
-      if (isPrismaError(error, 'P2025')) {
+      if (isPrismaError(error, PrismaErrorCode.UniqueConstraint)) {
+        throw nameTaken();
+      }
+      if (isPrismaError(error, PrismaErrorCode.RecordNotFound)) {
         throw new NotFoundException('Room not found.');
       }
       throw error;
@@ -148,7 +145,7 @@ export class RoomsService {
   }
 
   async remove(roomId: number, userId: number): Promise<void> {
-    await this.assertCanManage(roomId, userId);
+    await this.access.assertManager(roomId, userId);
 
     // Майбутні активні бронювання не видаляємо мовчки — їх треба спершу скасувати.
     const upcoming = await this.prisma.bookings.count({
@@ -168,32 +165,10 @@ export class RoomsService {
       // Учасники, минулі й скасовані бронювання видаляються автоматично (onDelete: Cascade).
       await this.prisma.rooms.delete({ where: { id: roomId } });
     } catch (error) {
-      if (isPrismaError(error, 'P2025')) {
+      if (isPrismaError(error, PrismaErrorCode.RecordNotFound)) {
         throw new NotFoundException('Room not found.');
       }
       throw error;
     }
-  }
-
-  /** Керувати кімнатою можуть тільки OWNER і ADMIN. Повертає роль користувача. */
-  private async assertCanManage(
-    roomId: number,
-    userId: number,
-  ): Promise<RoomMemberRole> {
-    const membership = await this.prisma.roomMembers.findUnique({
-      where: { roomId_userId: { roomId, userId } },
-      select: { role: true },
-    });
-
-    if (!membership) {
-      throw new NotFoundException('Room not found.');
-    }
-    if (!managerRoles.includes(membership.role)) {
-      throw new ForbiddenException(
-        'Only room owners and admins can manage this room.',
-      );
-    }
-
-    return membership.role;
   }
 }

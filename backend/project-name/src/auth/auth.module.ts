@@ -28,6 +28,5 @@ import { RefreshTokenService } from './refresh-token.service.js';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, RefreshTokenService],
-  exports: [AuthService],
 })
 export class AuthModule {}
