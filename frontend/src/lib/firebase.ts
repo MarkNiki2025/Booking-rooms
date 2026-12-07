@@ -1,7 +1,8 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
+// Firebase тепер використовується тільки для Firestore (кімнати й бронювання).
+// Вхід і реєстрація йдуть через бекенд — див. lib/api.ts і features/auth/services/authService.ts.
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -14,10 +15,4 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
 export const db = getFirestore(app);
-
-export const authPersistence = setPersistence(
-  auth,
-  browserLocalPersistence
-);
