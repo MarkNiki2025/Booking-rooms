@@ -1,108 +1,76 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  updateDoc,
-  writeBatch,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { apiFetch } from "@/lib/api";
 import type { IRoom, RoomMemberRole } from "@/types/room";
 import type { WithId } from "@/types";
 
+/** Кімната разом з роллю поточного користувача в ній. */
 export type AccessibleRoom = WithId<IRoom> & {
   memberRole: RoomMemberRole;
 };
 
-const managerRoles: RoomMemberRole[] = ["owner", "admin"];
-
-function isRoomMemberRole(role: unknown): role is RoomMemberRole {
-  return role === "owner" || role === "admin" || role === "member";
+export interface NewRoom {
+  name: string;
+  description: string;
+  /** id вибраних користувачів (рядками, як у списку users). */
+  members: string[];
 }
 
-export async function getRooms(userUid: string): Promise<AccessibleRoom[]> {
-  const snapshot = await getDocs(collection(db, "rooms"));
-
-  const accessibleRooms = await Promise.all(
-    snapshot.docs.map(async (item) => {
-      const membership = await getDoc(
-        doc(db, "rooms", item.id, "members", userUid)
-      );
-
-      if (!membership.exists()) return null;
-
-      const role = membership.data().role;
-      if (!isRoomMemberRole(role)) {
-        throw new Error(`Room ${item.id} has an invalid member role.`);
-      }
-
-      const data = item.data();
-      return {
-        id: item.id,
-        name: data.name,
-        description: data.description,
-        createdBy: data.createdBy,
-        createdAt: data.createdAt,
-        nameOfOwner: data.nameOfOwner ?? "",
-        memberRole: role,
-      };
-    })
-  );
-
-  return accessibleRooms.filter((room) => room !== null);
+/** Кімната у форматі бекенду (GET/POST/PATCH /rooms). */
+interface RoomDto {
+  id: number;
+  name: string;
+  description: string;
+  createdBy: number;
+  createdAt: string;
+  ownerName: string;
+  memberRole: RoomMemberRole;
 }
 
-async function assertCanManageRoom(
-  roomId: string,
-  userUid: string
-): Promise<void> {
-  const roomRef = doc(db, "rooms", roomId);
-  const roomSnapshot = await getDoc(roomRef);
-  if (!roomSnapshot.exists()) {
-    throw new Error("This room no longer exists.");
-  }
-
-  const membership = await getDoc(
-    doc(db, "rooms", roomId, "members", userUid)
-  );
-  const role = membership.exists() ? membership.data().role : undefined;
-
-  if (
-    roomSnapshot.data().createdBy !== userUid &&
-    (!isRoomMemberRole(role) || !managerRoles.includes(role))
-  ) {
-    throw new Error("You do not have permission to manage this room.");
-  }
+function toAccessibleRoom(room: RoomDto): AccessibleRoom {
+  return {
+    id: String(room.id),
+    name: room.name,
+    description: room.description,
+    createdBy: String(room.createdBy),
+    createdAt: room.createdAt,
+    nameOfOwner: room.ownerName,
+    memberRole: room.memberRole,
+  };
 }
 
+/** Кімнати, учасником яких є поточний користувач. */
+export async function getRooms(): Promise<AccessibleRoom[]> {
+  const rooms = await apiFetch<RoomDto[]>("/rooms");
+  return rooms.map(toAccessibleRoom);
+}
+
+/** Створити кімнату. Творець автоматично стає owner, вибрані користувачі — member. */
+export async function createRoom(data: NewRoom): Promise<AccessibleRoom> {
+  const room = await apiFetch<RoomDto>("/rooms", {
+    method: "POST",
+    body: JSON.stringify({
+      name: data.name,
+      description: data.description,
+      memberIds: data.members.map(Number).filter(Number.isInteger),
+    }),
+  });
+  return toAccessibleRoom(room);
+}
+
+/** Змінити назву/опис. Бекенд дозволяє це тільки owner і admin. */
 export async function updateRoom(
   roomId: string,
-  userUid: string,
-  changes: Pick<IRoom, "name" | "description">
-): Promise<void> {
-  await assertCanManageRoom(roomId, userUid);
-  await updateDoc(doc(db, "rooms", roomId), changes);
+  changes: Pick<IRoom, "name" | "description">,
+): Promise<AccessibleRoom> {
+  const room = await apiFetch<RoomDto>(`/rooms/${encodeURIComponent(roomId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+  return toAccessibleRoom(room);
 }
 
-export async function deleteRoom(
-  roomId: string,
-  userUid: string
-): Promise<void> {
-  await assertCanManageRoom(roomId, userUid);
-
-  const membersSnapshot = await getDocs(
-    collection(db, "rooms", roomId, "members")
-  );
-  const memberRefs = membersSnapshot.docs.map((member) => member.ref);
-
-  for (let index = 0; index < memberRefs.length; index += 500) {
-    const batch = writeBatch(db);
-    memberRefs.slice(index, index + 500).forEach((memberRef) => {
-      batch.delete(memberRef);
-    });
-    await batch.commit();
-  }
-
-  await deleteDoc(doc(db, "rooms", roomId));
+/** Видалити кімнату (тільки owner і admin; кімнату з бронюваннями бекенд не видалить). */
+export async function deleteRoom(roomId: string): Promise<void> {
+  await apiFetch<void>(`/rooms/${encodeURIComponent(roomId)}`, {
+    method: "DELETE",
+  });
 }

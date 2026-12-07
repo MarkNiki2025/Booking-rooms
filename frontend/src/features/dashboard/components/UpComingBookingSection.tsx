@@ -43,7 +43,7 @@ function UpcomingBookingsSection({
                 </CardTitle>
 
                 <CardDescription>
-                  {booking.startAt.toDate().toLocaleString()}
+                  {booking.startAt.toLocaleString()}
                 </CardDescription>
               </CardHeader>
 

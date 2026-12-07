@@ -4,9 +4,17 @@ import type { AuthUser } from "@/features/auth/types/auth";
 interface DashboardHeaderProps {
   user: AuthUser | null;
   onOpen: () => void;
+  onNewBooking: () => void;
+  /** Бронювати можна лише в кімнатах, де ви owner або admin. */
+  canCreateBooking: boolean;
 }
 
-function DashboardHeader({ user,onOpen }: DashboardHeaderProps) {
+function DashboardHeader({
+  user,
+  onOpen,
+  onNewBooking,
+  canCreateBooking,
+}: DashboardHeaderProps) {
   return (
     <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
@@ -21,7 +29,18 @@ function DashboardHeader({ user,onOpen }: DashboardHeaderProps) {
 
       <div className="flex flex-wrap gap-3">
         <Button onClick = {onOpen}>Create Room</Button>
-        <Button>New Booking</Button>
+        <Button
+          variant="outline"
+          onClick={onNewBooking}
+          disabled={!canCreateBooking}
+          title={
+            canCreateBooking
+              ? undefined
+              : "Only room owners and admins can create bookings"
+          }
+        >
+          New Booking
+        </Button>
       </div>
     </section>
   );

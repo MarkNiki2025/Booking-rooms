@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -36,6 +35,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<WithId<IBooking>[]>([]);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<WithId<IUser>[]>([]);
+
   const refreshData = useCallback(async () => {
     if (!user) {
       setRooms([]);
@@ -48,9 +48,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setLoading(true);
 
     try {
-      const roomsData = await getRooms(user.uid);
-      const [bookingsData, usersData] = await Promise.all([
-        getBookings(roomsData.map((room) => room.id)),
+      const [roomsData, bookingsData, usersData] = await Promise.all([
+        getRooms(),
+        getBookings(),
         getUsers(),
       ]);
 

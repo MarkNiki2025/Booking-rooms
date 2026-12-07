@@ -35,8 +35,8 @@ export default function EditBookingDialog({
   onClose,
   onSave,
 }: EditBookingDialogProps) {
-  const initialStart = booking.startAt.toDate();
-  const initialEnd = booking.endAt.toDate();
+  const initialStart = booking.startAt;
+  const initialEnd = booking.endAt;
   const [date, setDate] = useState(formatLocalDate(initialStart));
   const [startTime, setStartTime] = useState(formatLocalTime(initialStart));
   const [endTime, setEndTime] = useState(formatLocalTime(initialEnd));

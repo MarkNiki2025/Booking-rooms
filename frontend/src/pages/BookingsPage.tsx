@@ -78,7 +78,7 @@ export default function BookingsPage() {
 
   async function handleCreate(input: BookingInput) {
     if (!user) throw new Error("You must be signed in to create a booking.");
-    await createBooking(input, user.uid);
+    await createBooking(input);
     await refreshData();
   }
 
@@ -88,7 +88,7 @@ export default function BookingsPage() {
     if (!user || !editingBooking) {
       throw new Error("You must be signed in to edit this booking.");
     }
-    await updateBooking(editingBooking.id, user.uid, input);
+    await updateBooking(editingBooking.id, input);
     await refreshData();
   }
 
@@ -97,7 +97,7 @@ export default function BookingsPage() {
     setSavingAction(true);
     setActionError("");
     try {
-      await cancelBooking(cancellingBooking.id, user.uid);
+      await cancelBooking(cancellingBooking.id);
       await refreshData();
       setCancellingBooking(null);
     } catch (error) {
@@ -117,7 +117,7 @@ export default function BookingsPage() {
     setJoiningBookingId(bookingId);
     setActionError("");
     try {
-      await joinBooking(bookingId, user.uid);
+      await joinBooking(bookingId);
       await refreshData();
     } catch (error) {
       console.error("Failed to join booking:", error);
@@ -187,8 +187,8 @@ export default function BookingsPage() {
                   (booking.attendeeIds.includes(user.uid) ||
                     booking.userId === user.uid)
               );
-              const start = booking.startAt.toDate();
-              const end = booking.endAt.toDate();
+              const start = booking.startAt;
+              const end = booking.endAt;
               const author =
                 users.find((profile) => profile.id === booking.userId)?.name ||
                 (user?.uid === booking.userId

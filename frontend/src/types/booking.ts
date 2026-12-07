@@ -1,14 +1,12 @@
-import type { Timestamp } from "firebase/firestore";
-
 export type BookingStatus = "active" | "cancelled";
 
 export interface IBooking {
   roomId: string;
   userId: string;
   description: string;
-  startAt: Timestamp;
-  endAt: Timestamp;
+  startAt: Date;
+  endAt: Date;
   status: BookingStatus;
-  createdAt: Timestamp;
+  createdAt: Date;
   attendeeIds: string[];
 }

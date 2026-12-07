@@ -5,6 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { RefreshTokenService } from './refresh-token.service.js';
 
 @Module({
   imports: [
@@ -19,13 +20,14 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
 
         return {
           secret,
-          signOptions: { expiresIn: 3600 },
+          // Access-токен короткий: 15 хв. Довгу сесію тримає refresh-токен (див. RefreshTokenService).
+          signOptions: { expiresIn: 900 },
         };
       },
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, RefreshTokenService],
   exports: [AuthService],
 })
 export class AuthModule {}

@@ -9,6 +9,8 @@ async function bootstrap() {
 
   app.enableCors({
     origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
+    // Дозволити браузеру надсилати cookie з refresh-токеном.
+    credentials: true,
   });
   app.useGlobalPipes(
     new ValidationPipe({

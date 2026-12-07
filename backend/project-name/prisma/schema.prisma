@@ -6,6 +6,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum RoomMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
 enum BookingStatus {
   PENDING
   CONFIRMED
@@ -21,16 +27,49 @@ model Users {
   bookings           Bookings[]
   rooms              Rooms[]
   bookingAttendances BookingAttendee[]
+  refreshTokens      RefreshTokens[]
+  roomMemberships    RoomMembers[]
+}
+
+// Refresh-токени. Сам токен не зберігається — тільки його SHA-256 хеш.
+// familyId об'єднує всі токени однієї сесії (один логін → один ланцюжок ротацій).
+model RefreshTokens {
+  id        String    @id @default(uuid())
+  userId    Int
+  tokenHash String    @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      Users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
 }
 
 model Rooms {
-  id          Int        @id @default(autoincrement())
-  createdAt   DateTime   @default(now())
+  id          Int           @id @default(autoincrement())
+  createdAt   DateTime      @default(now())
   createdBy   Int
   description String?
-  name        String     @unique
-  creator     Users      @relation(fields: [createdBy], references: [id])
+  name        String        @unique
+  creator     Users         @relation(fields: [createdBy], references: [id])
   bookings    Bookings[]
+  members     RoomMembers[]
+}
+
+// Хто має доступ до кімнати і з якою роллю.
+// OWNER — творець; OWNER і ADMIN можуть редагувати й видаляти кімнату; MEMBER лише бачить її.
+model RoomMembers {
+  roomId  Int
+  userId  Int
+  role    RoomMemberRole @default(MEMBER)
+  addedAt DateTime       @default(now())
+  room    Rooms          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user    Users          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId])
 }
 
 model Bookings {
@@ -43,15 +82,20 @@ model Bookings {
   roomId             Int
   userId             Int
   bookingAttendances BookingAttendee[]
-  room               Rooms             @relation(fields: [roomId], references: [id])
+  // Бронювання видаляються разом з кімнатою (RoomsService не дає видалити кімнату з майбутніми бронюваннями).
+  room               Rooms             @relation(fields: [roomId], references: [id], onDelete: Cascade)
   user               Users             @relation(fields: [userId], references: [id])
+
+  // У базі також є CHECK ("endAt" > "startAt") — див. міграцію add_booking_rules.
+  @@index([roomId, startAt])
 }
 
 model BookingAttendee {
   bookingId Int
   userId    Int
-  booking   Bookings @relation(fields: [bookingId], references: [id])
+  booking   Bookings @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   user      Users    @relation(fields: [userId], references: [id])
 
   @@id([bookingId, userId])
+  @@index([userId])
 }

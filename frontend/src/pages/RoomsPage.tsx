@@ -38,12 +38,7 @@ export default function RoomsPage() {
     members: string[];
   }) {
     if (!user) throw new Error("You must be signed in to create a room.");
-    const ownerName =
-      user.name.trim() ||
-      users.find((profile) => profile.id === user.uid)?.name.trim() ||
-      user.email ||
-      "User";
-    await createRoom(data, user.uid, ownerName);
+    await createRoom(data);
     await refreshData();
   }
 
@@ -52,13 +47,13 @@ export default function RoomsPage() {
       throw new Error("You must be signed in to edit a room.");
     }
 
-    await updateRoom(editingRoom.id, user.uid, changes);
+    await updateRoom(editingRoom.id, changes);
     await refreshData();
   }
 
   async function handleDelete(roomId: string) {
     if (!user) throw new Error("You must be signed in to delete a room.");
-    await deleteRoom(roomId, user.uid);
+    await deleteRoom(roomId);
     await refreshData();
   }
 

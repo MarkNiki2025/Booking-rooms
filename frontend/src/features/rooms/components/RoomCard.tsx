@@ -52,7 +52,9 @@ export default function RoomCard({
     } catch (error) {
       console.error("Failed to delete room:", error);
       setDeleteError(
-        "Unable to delete this room. Check your permissions and try again."
+        error instanceof Error
+          ? error.message
+          : "Unable to delete this room. Check your permissions and try again."
       );
     } finally {
       setDeleting(false);

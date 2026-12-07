@@ -9,16 +9,28 @@ import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
-import type { AuthResponse, AuthenticatedUser } from './types/auth.types.js';
+import {
+  RefreshTokenService,
+  type IssuedRefreshToken,
+} from './refresh-token.service.js';
+import type { AuthSession, AuthenticatedUser } from './types/auth.types.js';
+
+const publicUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  createdAt: true,
+} as const;
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly refreshTokens: RefreshTokenService,
   ) {}
 
-  async register(input: RegisterDto): Promise<AuthResponse> {
+  async register(input: RegisterDto): Promise<AuthSession> {
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim();
 
@@ -38,10 +50,10 @@ export class AuthService {
     try {
       const user = await this.prisma.users.create({
         data: { name, email, passwordHash },
-        select: { id: true, name: true, email: true, createdAt: true },
+        select: publicUserSelect,
       });
 
-      return this.createAuthResponse(user);
+      return this.startSession(user);
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -54,7 +66,7 @@ export class AuthService {
     }
   }
 
-  async login(input: LoginDto): Promise<AuthResponse> {
+  async login(input: LoginDto): Promise<AuthSession> {
     const email = input.email.trim().toLowerCase();
     const user = await this.prisma.users.findUnique({ where: { email } });
 
@@ -62,10 +74,41 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password.');
     }
 
-    return this.createAuthResponse(user);
+    return this.startSession(user);
   }
 
-  private async createAuthResponse(user: AuthenticatedUser): Promise<AuthResponse> {
+  /** Обміняти refresh-токен на нову пару токенів (старий refresh стає недійсним). */
+  async refresh(refreshToken: string): Promise<AuthSession> {
+    const { userId, next } = await this.refreshTokens.rotate(refreshToken);
+
+    const user = await this.prisma.users.findUnique({
+      where: { id: userId },
+      select: publicUserSelect,
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User no longer exists.');
+    }
+
+    return this.buildSession(user, next);
+  }
+
+  /** Вихід: відкликати сесію. Без токена робити нічого не треба. */
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (refreshToken) {
+      await this.refreshTokens.revoke(refreshToken);
+    }
+  }
+
+  private async startSession(user: AuthenticatedUser): Promise<AuthSession> {
+    const refreshToken = await this.refreshTokens.issue(user.id);
+    return this.buildSession(user, refreshToken);
+  }
+
+  private async buildSession(
+    user: AuthenticatedUser,
+    refreshToken: IssuedRefreshToken,
+  ): Promise<AuthSession> {
     const accessToken = await this.jwtService.signAsync({
       sub: user.id,
       email: user.email,
@@ -73,6 +116,8 @@ export class AuthService {
 
     return {
       accessToken,
+      refreshToken: refreshToken.token,
+      refreshTokenExpiresAt: refreshToken.expiresAt,
       user: {
         id: user.id,
         name: user.name,

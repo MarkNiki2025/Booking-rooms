@@ -53,7 +53,11 @@ export default function EditRoomModal({
       onClose();
     } catch (saveError) {
       console.error("Failed to update room:", saveError);
-      setError("Unable to save room changes. Check your permissions and try again.");
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to save room changes. Check your permissions and try again."
+      );
     } finally {
       setSaving(false);
     }

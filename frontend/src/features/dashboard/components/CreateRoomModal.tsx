@@ -66,7 +66,11 @@ function CreateRoomModal({
       onClose();
     } catch (error) {
       console.error("Failed to create room:", error);
-      setError("Failed to create room. Please try again.");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to create room. Please try again."
+      );
     } finally {
       setLoading(false);
     }
