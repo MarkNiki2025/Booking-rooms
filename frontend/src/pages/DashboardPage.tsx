@@ -29,7 +29,7 @@ function DashboardPage() {
     }) => {
     if (!user) throw new Error("You must be signed in to create a room.");
     const ownerName =
-      user.displayName?.trim() ||
+      user.name.trim() ||
       users.find((profile) => profile.id === user.uid)?.name.trim() ||
       user.email ||
       "User";

@@ -64,7 +64,7 @@ function Header() {
             <div className="flex size-9 items-center justify-center rounded-full bg-muted">
               <User size={18} />
             </div>
-            <span className="text-sm font-medium">{user?.displayName}</span>
+            <span className="text-sm font-medium">{user?.name}</span>
           </div>
 
           <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => logoutUser()}>

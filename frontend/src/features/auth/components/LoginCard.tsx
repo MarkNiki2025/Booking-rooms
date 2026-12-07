@@ -22,20 +22,15 @@ function LoginCard() {
 
   const handleLogIn = async (e: SubmitEvent) => {
     e.preventDefault();
-  
+    setError("");
+
     try {
-      loginUser(email,password)
-      .then(() => {
-        navigate("/dashboard");
-      })
-      .catch((error) => {
-        console.error(error);
-        setError("Login failed");
-      })
-      } catch (error) {
-        setError("Login failed");
-        console.error(error);
-      }
+      await loginUser(email, password);
+      navigate("/dashboard");
+    } catch (error) {
+      console.error(error);
+      setError(error instanceof Error ? error.message : "Login failed");
+    }
   };
   return (
     <Card className="w-full max-w-sm p-3">

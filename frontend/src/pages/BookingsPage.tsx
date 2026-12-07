@@ -192,7 +192,7 @@ export default function BookingsPage() {
               const author =
                 users.find((profile) => profile.id === booking.userId)?.name ||
                 (user?.uid === booking.userId
-                  ? user.displayName || user.email
+                  ? user.name || user.email
                   : null) ||
                 "Unknown user";
 

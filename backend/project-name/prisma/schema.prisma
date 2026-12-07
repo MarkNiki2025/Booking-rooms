@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model Users {
+  id                 Int               @id @default(autoincrement())
+  email              String            @unique
+  name               String
+  passwordHash       String
+  createdAt          DateTime          @default(now())
+  bookings           Bookings[]
+  rooms              Rooms[]
+  bookingAttendances BookingAttendee[]
+}
+
+model Rooms {
+  id          Int        @id @default(autoincrement())
+  createdAt   DateTime   @default(now())
+  createdBy   Int
+  description String?
+  name        String     @unique
+  creator     Users      @relation(fields: [createdBy], references: [id])
+  bookings    Bookings[]
+}
+
+model Bookings {
+  createdAt          DateTime          @default(now())
+  description        String?
+  endAt              DateTime
+  id                 Int               @id @default(autoincrement())
+  startAt            DateTime
+  status             BookingStatus     @default(PENDING)
+  roomId             Int
+  userId             Int
+  bookingAttendances BookingAttendee[]
+  room               Rooms             @relation(fields: [roomId], references: [id])
+  user               Users             @relation(fields: [userId], references: [id])
+}
+
+model BookingAttendee {
+  bookingId Int
+  userId    Int
+  booking   Bookings @relation(fields: [bookingId], references: [id])
+  user      Users    @relation(fields: [userId], references: [id])
+
+  @@id([bookingId, userId])
+}

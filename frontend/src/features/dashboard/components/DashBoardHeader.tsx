@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
-import type { User } from "firebase/auth";
+import type { AuthUser } from "@/features/auth/types/auth";
 
 interface DashboardHeaderProps {
-  user: User | null;
+  user: AuthUser | null;
   onOpen: () => void;
 }
 
@@ -11,7 +11,7 @@ function DashboardHeader({ user,onOpen }: DashboardHeaderProps) {
     <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
-          Hello, {user?.displayName || user?.displayName || "User"}!
+          Hello, {user?.name || "User"}!
         </h1>
 
         <p className="mt-2 text-muted-foreground">

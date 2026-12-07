@@ -28,6 +28,7 @@ function RegisterCard() {
 
   const handleRegister = async (e: SubmitEvent) => {
   e.preventDefault();
+  setError("");
 
   if (password !== confirmPassword) {
     setError("Passwords do not match");
@@ -39,7 +40,7 @@ function RegisterCard() {
     navigate("/dashboard");
   } catch (error) {
     console.error(error);
-    setError("Registration failed");
+    setError(error instanceof Error ? error.message : "Registration failed");
   }
 };
 
@@ -66,6 +67,8 @@ function RegisterCard() {
                 placeholder="Alex Smith"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
+                minLength={2}
+                maxLength={80}
                 required
               />
             </div>
@@ -89,6 +92,8 @@ function RegisterCard() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                minLength={8}
+                maxLength={128}
                 required
               />
             </div>

@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -7,18 +6,18 @@ import {
   type ReactNode,
 } from "react";
 
-import type { User } from "firebase/auth";
-import { subscribeToAuthChanges } from "@/features/auth/services/authService"
+import type { AuthUser } from "@/features/auth/types/auth";
+import { subscribeToAuthChanges } from "@/features/auth/services/authService";
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
